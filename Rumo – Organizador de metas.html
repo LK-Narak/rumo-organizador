@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rumo – Organizador de metas</title>
+<meta name="claude:search" content="Organizador de metas pessoal com dashboard inicial, aba de finanças para cadastrar receitas e dívidas, e aba de metas com micrometas e tarefas. Mostra progresso de cada meta. Parecido com um app de planner de metas e controle financeiro simples. Dados ficam salvos no navegador.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F4FAFA;--card:#fff;--ink:#16323A;--mut:#62818A;--line:#D8ECEC;--side:#fff;--acc:#0ABAB5;--blue:#3B6FE0;--pos:#12997F;--neg:#E0566B;--bar:#E2F3F3;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "DM Sans",system-ui,sans-serif;display:flex}
+h1,h2,h3{font-family:"Bricolage Grotesque",system-ui,sans-serif;margin:0;font-weight:700;letter-spacing:-.01em}
+nav{width:210px;background:var(--side);color:var(--ink);border-right:1px solid var(--line);padding:24px 14px;display:flex;flex-direction:column;gap:4px;flex-shrink:0}
+nav .logo{font:700 24px "Bricolage Grotesque",sans-serif;padding:0 10px 20px;color:var(--blue)}
+nav button{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;color:var(--mut)}
+nav .ic{width:20px;text-align:center;flex-shrink:0}
+nav button:hover{background:var(--bar)}
+nav button.on{background:var(--bar);color:#0B7F7B;font-weight:700}
+main{flex:1;min-width:0;padding:32px;overflow:auto}
+.top{margin-bottom:22px}.top p{margin:4px 0 0;color:var(--mut)}
+.hero{display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap;margin-bottom:26px}
+.donut{width:128px;height:128px;border-radius:50%;background:conic-gradient(var(--acc),var(--blue) calc(var(--p)*1%),var(--bar) 0);display:grid;place-items:center;position:relative;flex-shrink:0}.donut::before{content:"";position:absolute;inset:16px;background:var(--card);border-radius:50%}.donut b{position:relative;font:700 28px "Bricolage Grotesque",sans-serif;color:var(--blue)}
+.sum{display:flex;align-items:center;gap:28px;flex-wrap:wrap;margin-bottom:18px}.sg{flex:1;min-width:240px;display:grid;gap:16px 24px;grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}.sg b{display:block;font:700 28px/1.1 "Bricolage Grotesque",sans-serif}.sg small{color:var(--mut)}
+.hero span{color:var(--mut);padding-bottom:8px;max-width:260px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:26px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.stat small{color:var(--mut)}.stat b{display:block;font:700 26px "Bricolage Grotesque",sans-serif;margin-top:2px}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+.cols{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.card h3{margin-bottom:12px;font-size:18px}
+.bar{height:8px;background:var(--bar);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--blue));border-radius:99px}
+.row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row .g{flex:1;min-width:0}
+.row .g b{display:block;overflow-wrap:anywhere}
+.row small,.mut{color:var(--mut)}
+.link{all:unset;cursor:pointer;display:block;width:100%;padding:10px 0}
+.link:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+form.inl{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+input[type=text],input[type=number]{flex:1;min-width:110px}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--pos);flex-shrink:0}
+.btn{font:inherit;font-weight:700;cursor:pointer;background:var(--blue);color:#fff;border:0;border-radius:8px;padding:8px 14px}
+.btn.acc{background:var(--acc);color:#04332F}
+.x{all:unset;cursor:pointer;color:var(--mut);padding:4px 8px;border-radius:6px}
+.x:hover{color:var(--neg);background:var(--bar)}
+.done{text-decoration:line-through;color:var(--mut)}
+.split{display:grid;gap:18px;grid-template-columns:290px 1fr;align-items:start}
+.gi{all:unset;cursor:pointer;display:block;width:100%;padding:12px;border-radius:8px;border:1px solid transparent}
+.gi.on{background:var(--bar);border-color:var(--line)}
+.gi .bar{margin-top:8px}
+.micro{border-left:3px solid var(--acc);padding:2px 0 2px 14px;margin:18px 0}
+.micro h3{margin:0;font-size:17px}
+.empty{color:var(--mut);padding:8px 0}
+@media (max-width:760px){nav{width:60px;padding:16px 6px;align-items:stretch}nav .logo{display:none}nav button{justify-content:center;padding:12px 0}nav .lb{display:none}nav .ic{font-size:18px}main{padding:18px}.split{grid-template-columns:1fr}.big{font-size:56px}}
+</style>
+</head>
+<body>
+<nav>
+  <div class="logo">Rumo</div>
+  <button data-a="tab" data-v="dash" title="Dashboard" aria-label="Dashboard"><span class="ic">◧</span><span class="lb">Dashboard</span></button>
+  <button data-a="tab" data-v="fin" title="Finanças" aria-label="Finanças"><span class="ic">$</span><span class="lb">Finanças</span></button>
+  <button data-a="tab" data-v="goals" title="Metas" aria-label="Metas"><span class="ic">◎</span><span class="lb">Metas</span></button>
+</nav>
+<main id="main"></main>
+<script>
+const $=s=>document.querySelector(s);
+const brl=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const dt=d=>d?d.split('-').reverse().join('/'):'sem data';
+const sum=a=>a.reduce((s,x)=>s+x.val,0);
+let S={fin:[],goals:[]},tab='dash',sel=null;
+try{const r=localStorage.getItem('rumo-v1');if(r)S=JSON.parse(r)}catch(e){}
+const save=()=>{try{localStorage.setItem('rumo-v1',JSON.stringify(S))}catch(e){}};
+const tasks=g=>g.micros.flatMap(m=>m.tasks);
+const pct=a=>a.length?Math.round(a.filter(t=>t.done).length/a.length*100):0;
+const bar=p=>`<div class="bar" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p}%"></i></div>`;
+
+function dash(){
+  const rec=sum(S.fin.filter(x=>x.t=='r')),open=S.fin.filter(x=>x.t=='d'&&!x.done),od=sum(open);
+  const all=S.goals.flatMap(tasks),p=pct(all),nm=S.goals.reduce((s,g)=>s+g.micros.length,0),td=all.filter(t=>t.done).length,gd=S.goals.filter(g=>tasks(g).length&&pct(tasks(g))==100).length;
+  const next=open.slice().sort((a,b)=>(a.date||'9').localeCompare(b.date||'9')).slice(0,5);
+  return `<div class="top"><h1>Visão geral</h1><p>Seu progresso e suas finanças num só lugar.</p></div>
+  <div class="card sum"><div class="donut" style="--p:${p}" role="img" aria-label="${p}% das tarefas concluídas"><b>${p}%</b></div><div class="sg"><div><b>${S.goals.length}</b><small>metas</small></div><div><b>${gd}</b><small>metas concluídas</small></div><div><b>${nm}</b><small>micrometas</small></div><div><b>${td}</b><small>tarefas concluídas</small></div><div><b>${all.length-td}</b><small>tarefas pendentes</small></div></div></div>
+  <div class="grid">
+    <div class="card stat"><small>Receitas</small><b class="pos">${brl(rec)}</b></div>
+    <div class="card stat"><small>Dívidas em aberto</small><b class="neg">${brl(od)}</b></div>
+    <div class="card stat"><small>Saldo (receitas − dívidas em aberto)</small><b class="${rec-od<0?'neg':'pos'}">${brl(rec-od)}</b></div>
+  </div>
+  <div class="cols">
+    <div class="card"><h3>Progresso por meta</h3>${S.goals.length?S.goals.map(g=>{const t=tasks(g);return `<button class="link" data-a="gopen" data-id="${g.id}"><b>${esc(g.title)}</b> <small>${pct(t)}%</small>${bar(pct(t))}<small style="display:block;margin-top:4px">${g.micros.length} micrometas, ${t.filter(x=>x.done).length}/${t.length} tarefas, prazo ${dt(g.due)}</small></button>`}).join(''):'<div class="empty">Nenhuma meta ainda. Crie a primeira na aba Metas.</div>'}</div>
+    <div class="card"><h3>Próximas dívidas a pagar</h3>${next.length?next.map(x=>`<div class="row"><div class="g"><b>${esc(x.desc)}</b><small>vence em ${dt(x.date)}</small></div><b class="neg">${brl(x.val)}</b></div>`).join(''):'<div class="empty">Nenhuma dívida em aberto.</div>'}</div>
+  </div>`;
+}
+
+function fin(){
+  const col=(t,title)=>{const l=S.fin.filter(x=>x.t==t);return `<div class="card"><h3>${title} <small class="mut">${brl(sum(l))}</small></h3>${l.length?l.map(x=>`<div class="row"><input type="checkbox" data-a="ftog" data-id="${x.id}" ${x.done?'checked':''} aria-label="${t=='r'?'Recebida':'Paga'}"><div class="g"><b class="${x.done?'done':''}">${esc(x.desc)}</b><small>${dt(x.date)}</small></div><b class="${t=='r'?'pos':'neg'}">${brl(x.val)}</b><button class="x" data-a="fdel" data-id="${x.id}" aria-label="Excluir">✕</button></div>`).join(''):`<div class="empty">Nada cadastrado ainda.</div>`}</div>`};
+  return `<div class="top"><h1>Finanças</h1><p>Cadastre receitas e dívidas. Marque a caixa quando receber ou pagar.</p></div>
+  <div class="card" style="margin-bottom:18px"><form class="inl" data-f="fin" style="margin:0">
+    <select name="t"><option value="r">Receita</option><option value="d">Dívida</option></select>
+    <input type="text" name="desc" placeholder="Descrição" required>
+    <input type="number" name="val" placeholder="Valor (R$)" step="0.01" min="0.01" required>
+    <input type="date" name="date" aria-label="Data">
+    <button class="btn acc">Adicionar</button></form></div>
+  <div class="cols">${col('r','Receitas')}${col('d','Dívidas')}</div>`;
+}
+
+function goals(){
+  const g=S.goals.find(x=>x.id==sel);
+  const list=`<div class="card"><h3>Minhas metas</h3>${S.goals.map(x=>`<button class="gi ${x.id==sel?'on':''}" data-a="gsel" data-id="${x.id}"><b>${esc(x.title)}</b> <small class="mut">${pct(tasks(x))}%</small>${bar(pct(tasks(x)))}</button>`).join('')||'<div class="empty">Crie sua primeira meta abaixo.</div>'}
+  <form class="inl" data-f="goal"><input type="text" name="title" placeholder="Nova meta" required><input type="date" name="due" aria-label="Prazo"><button class="btn acc">Criar</button></form></div>`;
+  let det;
+  if(!g)det=`<div class="card empty">Selecione uma meta para ver as micrometas e tarefas.</div>`;
+  else det=`<div class="card"><div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1"><h2>${esc(g.title)}</h2><p class="mut" style="margin:2px 0 10px">Prazo: ${dt(g.due)} · ${pct(tasks(g))}% concluída</p></div><button class="x" data-a="gdel" data-id="${g.id}">Excluir meta</button></div>${bar(pct(tasks(g)))}
+  ${g.micros.map(m=>`<div class="micro"><div style="display:flex;align-items:center;gap:8px"><h3 style="flex:1">${esc(m.title)}</h3><small class="mut">${pct(m.tasks)}%</small><button class="x" data-a="mdel" data-m="${m.id}" aria-label="Excluir micrometa">✕</button></div>${bar(pct(m.tasks))}
+  ${m.tasks.map(t=>`<div class="row"><input type="checkbox" data-a="ttog" data-m="${m.id}" data-id="${t.id}" ${t.done?'checked':''}><div class="g ${t.done?'done':''}">${esc(t.text)}</div><button class="x" data-a="tdel" data-m="${m.id}" data-id="${t.id}" aria-label="Excluir tarefa">✕</button></div>`).join('')}
+  <form class="inl" data-f="task" data-m="${m.id}"><input type="text" name="text" placeholder="Nova tarefa" required><button class="btn">Adicionar tarefa</button></form></div>`).join('')||'<div class="empty">Quebre a meta em micrometas para acompanhar cada etapa.</div>'}
+  <form class="inl" data-f="micro"><input type="text" name="title" placeholder="Nova micrometa" required><button class="btn acc">Adicionar micrometa</button></form></div>`;
+  return `<div class="top"><h1>Metas</h1><p>Cada meta tem micrometas, e cada micrometa tem tarefas.</p></div><div class="split">${list}${det}</div>`;
+}
+
+function render(){
+  document.querySelectorAll('nav [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v==tab));
+  $('#main').innerHTML=tab=='dash'?dash():tab=='fin'?fin():goals();
+}
+const G=()=>S.goals.find(x=>x.id==sel);
+const M=id=>G().micros.find(m=>m.id==id);
+
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-a]');if(!el)return;
+  const a=el.dataset.a,id=el.dataset.id,m=el.dataset.m;
+  if(a=='tab'){tab=el.dataset.v}
+  else if(a=='gopen'){tab='goals';sel=id}
+  else if(a=='gsel'){sel=id}
+  else if(a=='ftog'){const x=S.fin.find(i=>i.id==id);x.done=el.checked}
+  else if(a=='fdel'){S.fin=S.fin.filter(i=>i.id!=id)}
+  else if(a=='gdel'){S.goals=S.goals.filter(i=>i.id!=id);sel=null}
+  else if(a=='mdel'){G().micros=G().micros.filter(i=>i.id!=m)}
+  else if(a=='ttog'){const t=M(m).tasks.find(i=>i.id==id);t.done=el.checked}
+  else if(a=='tdel'){const mm=M(m);mm.tasks=mm.tasks.filter(i=>i.id!=id)}
+  save();render();
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault();
+  const f=e.target,k=f.dataset.f,d=Object.fromEntries(new FormData(f));
+  if(k=='fin')S.fin.push({id:uid(),t:d.t,desc:d.desc.trim(),val:parseFloat(d.val)||0,date:d.date,done:false});
+  else if(k=='goal'){const g={id:uid(),title:d.title.trim(),due:d.due,micros:[]};S.goals.push(g);sel=g.id}
+  else if(k=='micro')G().micros.push({id:uid(),title:d.title.trim(),tasks:[]});
+  else if(k=='task')M(f.dataset.m).tasks.push({id:uid(),text:d.text.trim(),done:false});
+  save();render();
+});
+render();
+</script>
+</body>
+</html>
