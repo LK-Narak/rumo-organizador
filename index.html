@@ -8,56 +8,77 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#F4FAFA;--card:#fff;--ink:#16323A;--mut:#62818A;--line:#D8ECEC;--side:#fff;--acc:#0ABAB5;--blue:#3B6FE0;--pos:#12997F;--neg:#E0566B;--bar:#E2F3F3;color-scheme:light;
-box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--bg:#F4FAFA;--card:#fff;--ink:#16323A;--mut:#62818A;--line:#D8ECEC;--side:#fff;--acc:#0ABAB5;--blue:#3B6FE0;--pos:#12997F;--neg:#E0566B;--bar:#E2F3F3;color-scheme:light}
 *{box-sizing:border-box}
-html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.5 "DM Sans",system-ui,sans-serif;display:flex}
-h1,h2,h3{font-family:"Bricolage Grotesque",system-ui,sans-serif;margin:0;font-weight:700;letter-spacing:-.01em}
+html,body{min-height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "DM Sans",system-ui,sans-serif;display:flex;min-height:100dvh;overflow-x:hidden;padding-top:env(safe-area-inset-top,0px)}
+h1,h2,h3{font-family:"Bricolage Grotesque",system-ui,sans-serif;margin:0;font-weight:700;letter-spacing:-.01em;overflow-wrap:anywhere}
 nav{width:210px;background:var(--side);color:var(--ink);border-right:1px solid var(--line);padding:24px 14px;display:flex;flex-direction:column;gap:4px;flex-shrink:0}
 nav .logo{font:700 24px "Bricolage Grotesque",sans-serif;padding:0 10px 20px;color:var(--blue)}
-nav button{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;color:var(--mut)}
+nav button{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;color:var(--mut);-webkit-tap-highlight-color:transparent}
 nav .ic{width:20px;text-align:center;flex-shrink:0}
 nav button:hover{background:var(--bar)}
 nav button.on{background:var(--bar);color:#0B7F7B;font-weight:700}
 main{flex:1;min-width:0;padding:32px;overflow:auto}
-.top{margin-bottom:22px}.top p{margin:4px 0 0;color:var(--mut)}
+.top{margin-bottom:22px}.top h1{font-size:clamp(24px,4vw,32px)}.top p{margin:4px 0 0;color:var(--mut)}
 .hero{display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap;margin-bottom:26px}
 .donut{width:128px;height:128px;border-radius:50%;background:conic-gradient(var(--acc),var(--blue) calc(var(--p)*1%),var(--bar) 0);display:grid;place-items:center;position:relative;flex-shrink:0}.donut::before{content:"";position:absolute;inset:16px;background:var(--card);border-radius:50%}.donut b{position:relative;font:700 28px "Bricolage Grotesque",sans-serif;color:var(--blue)}
-.sum{display:flex;align-items:center;gap:28px;flex-wrap:wrap;margin-bottom:18px}.sg{flex:1;min-width:240px;display:grid;gap:16px 24px;grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}.sg b{display:block;font:700 28px/1.1 "Bricolage Grotesque",sans-serif}.sg small{color:var(--mut)}
+.sum{display:flex;align-items:center;gap:28px;flex-wrap:wrap;margin-bottom:18px}.sg{flex:1;min-width:0;display:grid;gap:16px 24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr))}.sg b{display:block;font:700 28px/1.1 "Bricolage Grotesque",sans-serif}.sg small{color:var(--mut)}
 .hero span{color:var(--mut);padding-bottom:8px;max-width:260px}
-.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:26px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
-.stat small{color:var(--mut)}.stat b{display:block;font:700 26px "Bricolage Grotesque",sans-serif;margin-top:2px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));margin-bottom:26px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.stat small{color:var(--mut)}.stat b{display:block;font:700 clamp(20px,4vw,26px) "Bricolage Grotesque",sans-serif;margin-top:2px;overflow-wrap:anywhere}
 .pos{color:var(--pos)}.neg{color:var(--neg)}
-.cols{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.cols{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
 .card h3{margin-bottom:12px;font-size:18px}
 .bar{height:8px;background:var(--bar);border-radius:99px;overflow:hidden}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--blue));border-radius:99px}
-.row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);min-width:0}
 .row:first-of-type{border-top:0}
 .row .g{flex:1;min-width:0}
 .row .g b{display:block;overflow-wrap:anywhere}
 .row small,.mut{color:var(--mut)}
-.link{all:unset;cursor:pointer;display:block;width:100%;padding:10px 0}
+.link{all:unset;cursor:pointer;display:block;width:100%;padding:10px 0;-webkit-tap-highlight-color:transparent}
 .link:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 form.inl{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0;max-width:100%}
 input[type=text],input[type=number]{flex:1;min-width:110px}
 input[type=checkbox]{width:18px;height:18px;accent-color:var(--pos);flex-shrink:0}
-.btn{font:inherit;font-weight:700;cursor:pointer;background:var(--blue);color:#fff;border:0;border-radius:8px;padding:8px 14px}
+.btn{font:inherit;font-weight:700;cursor:pointer;background:var(--blue);color:#fff;border:0;border-radius:8px;padding:8px 14px;white-space:nowrap}
 .btn.acc{background:var(--acc);color:#04332F}
-.x{all:unset;cursor:pointer;color:var(--mut);padding:4px 8px;border-radius:6px}
+.x{all:unset;cursor:pointer;color:var(--mut);padding:4px 8px;border-radius:6px;flex-shrink:0;-webkit-tap-highlight-color:transparent}
 .x:hover{color:var(--neg);background:var(--bar)}
 .done{text-decoration:line-through;color:var(--mut)}
 .split{display:grid;gap:18px;grid-template-columns:290px 1fr;align-items:start}
-.gi{all:unset;cursor:pointer;display:block;width:100%;padding:12px;border-radius:8px;border:1px solid transparent}
+.gi{all:unset;cursor:pointer;display:block;width:100%;padding:12px;border-radius:8px;border:1px solid transparent;-webkit-tap-highlight-color:transparent}
 .gi.on{background:var(--bar);border-color:var(--line)}
 .gi .bar{margin-top:8px}
 .micro{border-left:3px solid var(--acc);padding:2px 0 2px 14px;margin:18px 0}
 .micro h3{margin:0;font-size:17px}
 .empty{color:var(--mut);padding:8px 0}
-@media (max-width:760px){nav{width:60px;padding:16px 6px;align-items:stretch}nav .logo{display:none}nav button{justify-content:center;padding:12px 0}nav .lb{display:none}nav .ic{font-size:18px}main{padding:18px}.split{grid-template-columns:1fr}.big{font-size:56px}}
+@media (max-width:760px){
+  body{display:block;padding-bottom:calc(74px + env(safe-area-inset-bottom,0px))}
+  nav{position:fixed;left:0;right:0;bottom:0;width:100%;z-index:50;flex-direction:row;justify-content:space-around;align-items:center;border-right:0;border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 16px rgba(22,50,58,.06)}
+  nav .logo{display:none}
+  nav button{flex:1;flex-direction:column;justify-content:center;gap:2px;padding:6px 4px;min-height:48px;font-size:12px}
+  nav .ic{font-size:18px;line-height:1.2}
+  main{padding:16px 14px;overflow:visible}
+  .top{margin-bottom:16px}
+  .sum{gap:16px;justify-content:center}
+  .sg{flex:1 1 200px;gap:12px 16px}
+  .split{grid-template-columns:1fr}
+  .micro{padding-left:10px}
+}
+@media (max-width:480px){
+  .donut{width:104px;height:104px}.donut::before{inset:13px}.donut b{font-size:22px}
+  .sg{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sg b{font-size:22px}
+  form.inl>*{flex:1 1 100%;min-width:0}
+  input,select,.btn{min-height:42px;font-size:16px}
+  input[type=checkbox]{width:22px;height:22px}
+  .x{padding:8px 10px}
+  .row{gap:8px;flex-wrap:wrap}
+}
 </style>
 </head>
 <body>
@@ -117,8 +138,8 @@ function goals(){
   <form class="inl" data-f="goal"><input type="text" name="title" placeholder="Nova meta" required><input type="date" name="due" aria-label="Prazo"><button class="btn acc">Criar</button></form></div>`;
   let det;
   if(!g)det=`<div class="card empty">Selecione uma meta para ver as micrometas e tarefas.</div>`;
-  else det=`<div class="card"><div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1"><h2>${esc(g.title)}</h2><p class="mut" style="margin:2px 0 10px">Prazo: ${dt(g.due)} · ${pct(tasks(g))}% concluída</p></div><button class="x" data-a="gdel" data-id="${g.id}">Excluir meta</button></div>${bar(pct(tasks(g)))}
-  ${g.micros.map(m=>`<div class="micro"><div style="display:flex;align-items:center;gap:8px"><h3 style="flex:1">${esc(m.title)}</h3><small class="mut">${pct(m.tasks)}%</small><button class="x" data-a="mdel" data-m="${m.id}" aria-label="Excluir micrometa">✕</button></div>${bar(pct(m.tasks))}
+  else det=`<div class="card"><div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap"><div style="flex:1;min-width:0"><h2>${esc(g.title)}</h2><p class="mut" style="margin:2px 0 10px">Prazo: ${dt(g.due)} · ${pct(tasks(g))}% concluída</p></div><button class="x" data-a="gdel" data-id="${g.id}">Excluir meta</button></div>${bar(pct(tasks(g)))}
+  ${g.micros.map(m=>`<div class="micro"><div style="display:flex;align-items:center;gap:8px;min-width:0"><h3 style="flex:1;min-width:0">${esc(m.title)}</h3><small class="mut">${pct(m.tasks)}%</small><button class="x" data-a="mdel" data-m="${m.id}" aria-label="Excluir micrometa">✕</button></div>${bar(pct(m.tasks))}
   ${m.tasks.map(t=>`<div class="row"><input type="checkbox" data-a="ttog" data-m="${m.id}" data-id="${t.id}" ${t.done?'checked':''}><div class="g ${t.done?'done':''}">${esc(t.text)}</div><button class="x" data-a="tdel" data-m="${m.id}" data-id="${t.id}" aria-label="Excluir tarefa">✕</button></div>`).join('')}
   <form class="inl" data-f="task" data-m="${m.id}"><input type="text" name="text" placeholder="Nova tarefa" required><button class="btn">Adicionar tarefa</button></form></div>`).join('')||'<div class="empty">Quebre a meta em micrometas para acompanhar cada etapa.</div>'}
   <form class="inl" data-f="micro"><input type="text" name="title" placeholder="Nova micrometa" required><button class="btn acc">Adicionar micrometa</button></form></div>`;
