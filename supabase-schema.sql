@@ -50,6 +50,9 @@ create policy "public_all_micros" on micros for all to anon, authenticated using
 drop policy if exists "public_all_tasks" on tasks;
 create policy "public_all_tasks" on tasks for all to anon, authenticated using (true) with check (true);
 
+grant usage on schema public to anon, authenticated;
+grant all on table finances, goals, micros, tasks to anon, authenticated;
+
 do $$
 begin
   alter publication supabase_realtime add table finances, goals, micros, tasks;
