@@ -107,12 +107,10 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--pos);flex-shrink:
   <button data-a="tab" data-v="goals" title="Metas" aria-label="Metas"><span class="ic">◎</span><span class="lb">Metas</span></button>
 </nav>
 <main id="main"></main>
-<div id="modal-root"></div>
 <div id="toast-root"></div>
 <script>
-// Opcional: preencha abaixo para deixar conectado direto no código para todos os dispositivos
-const DEFAULT_SUPABASE_URL='';
-const DEFAULT_SUPABASE_KEY='';
+const SUPABASE_URL='https://yjiprvdkyxwltqahrhit.supabase.co';
+const SUPABASE_KEY='sb_publishable_pIRD38HO2kN-0e5VKkOpwQ_Ru5PJkq6';
 
 const $=s=>document.querySelector(s);
 const brl=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -120,30 +118,14 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const uid=()=>Math.random().toString(36).slice(2,9);
 const dt=d=>d?d.split('-').reverse().join('/'):'sem data';
 const sum=a=>a.reduce((s,x)=>s+x.val,0);
-let S={fin:[],goals:[]},tab='dash',sel=null,showCfg=false,syncState='local',syncMsg='Local (sem banco)';
+let S={fin:[],goals:[]},tab='dash',sel=null,syncState='busy',syncMsg='Conectando...';
 try{const r=localStorage.getItem('rumo-v1');if(r)S=JSON.parse(r)}catch(e){}
 const save=()=>{try{localStorage.setItem('rumo-v1',JSON.stringify(S))}catch(e){}};
 const tasks=g=>g.micros.flatMap(m=>m.tasks);
 const pct=a=>a.length?Math.round(a.filter(t=>t.done).length/a.length*100):0;
 const bar=p=>`<div class="bar" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p}%"></i></div>`;
 
-let sb=null;
-function getCfg(){
-  return {
-    url:(DEFAULT_SUPABASE_URL||localStorage.getItem('rumo-sb-url')||'').trim(),
-    key:(DEFAULT_SUPABASE_KEY||localStorage.getItem('rumo-sb-key')||'').trim()
-  };
-}
-function initSb(){
-  const {url,key}=getCfg();
-  if(url&&key&&window.supabase){
-    sb=window.supabase.createClient(url,key);
-    syncState='busy';syncMsg='Conectando...';
-    return true;
-  }
-  sb=null;syncState='local';syncMsg='Local (configurar banco)';
-  return false;
-}
+const sb=window.supabase?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
 function toast(msg,isErr=false){
   const root=$('#toast-root');
   root.innerHTML=`<div class="toast ${isErr?'err':''}">${esc(msg)}</div>`;
@@ -152,12 +134,12 @@ function toast(msg,isErr=false){
 }
 function syncPill(){
   const cls=syncState=='ok'?'ok':syncState=='busy'?'busy':syncState=='err'?'err':'';
-  return `<button class="sync-pill" data-a="cfg" title="Configurar banco de dados Supabase"><span class="sync-dot ${cls}"></span><span>${esc(syncMsg)}</span></button>`;
+  return `<button class="sync-pill" data-a="sync" title="Atualizar dados do Supabase"><span class="sync-dot ${cls}"></span><span>${esc(syncMsg)}</span></button>`;
 }
 
-async function loadCloud(){
-  if(!sb)return;
-  syncState='busy';syncMsg='Sincronizando...';render();
+async function loadCloud(silent=false,allowMigrate=false){
+  if(!sb){syncState='err';syncMsg='Cliente offline';render();return;}
+  if(!silent){syncState='busy';syncMsg='Sincronizando...';render();}
   const [fRes,gRes,mRes,tRes]=await Promise.all([
     sb.from('finances').select('*').order('created_at',{ascending:true}),
     sb.from('goals').select('*').order('created_at',{ascending:true}),
@@ -170,6 +152,10 @@ async function loadCloud(){
     toast('Erro ao carregar do Supabase: '+err.message,true);
     render();return;
   }
+  if(allowMigrate&&!fRes.data.length&&!gRes.data.length&&(S.fin.length||S.goals.length)){
+    await pushLocalToCloud();
+    return;
+  }
   const tByM={};
   for(const t of tRes.data)(tByM[t.micro_id]??=[]).push({id:t.id,text:t.text,done:!!t.done});
   const mByG={};
@@ -180,8 +166,20 @@ async function loadCloud(){
   };
   if(sel&&!S.goals.some(x=>x.id==sel))sel=null;
   save();
-  syncState='ok';syncMsg='Supabase conectado';
+  syncState='ok';syncMsg='Tempo real ativo';
   render();
+}
+
+function startRealtime(){
+  if(!sb)return;
+  let rtTimer=null;
+  const refresh=()=>{clearTimeout(rtTimer);rtTimer=setTimeout(()=>loadCloud(true,false),180);};
+  sb.channel('rumo-realtime')
+    .on('postgres_changes',{event:'*',schema:'public',table:'finances'},refresh)
+    .on('postgres_changes',{event:'*',schema:'public',table:'goals'},refresh)
+    .on('postgres_changes',{event:'*',schema:'public',table:'micros'},refresh)
+    .on('postgres_changes',{event:'*',schema:'public',table:'tasks'},refresh)
+    .subscribe();
 }
 
 async function pushLocalToCloud(){
@@ -223,7 +221,7 @@ async function dbRun(op){
     toast('Erro ao salvar no Supabase: '+error.message,true);
     render();
   }else if(syncState!='ok'){
-    syncState='ok';syncMsg='Supabase conectado';
+    syncState='ok';syncMsg='Tempo real ativo';
     render();
   }
 }
@@ -271,33 +269,9 @@ function goals(){
   return `<div class="top"><div class="top-row"><div><h1>Metas</h1><p>Cada meta tem micrometas, e cada micrometa tem tarefas.</p></div>${syncPill()}</div></div><div class="split">${list}${det}</div>`;
 }
 
-function renderModal(){
-  const root=$('#modal-root');
-  if(!showCfg){root.innerHTML='';return;}
-  const {url,key}=getCfg();
-  const hasLocal=S.fin.length||S.goals.length;
-  root.innerHTML=`<div class="modal-bg" data-a="cfgclose"><div class="modal" onclick="event.stopPropagation()">
-    <h2>Conectar ao Supabase</h2>
-    <p>Cole a <b>Project URL</b> e a <b>anon public key</b> do seu projeto Supabase (Settings → API). Rode antes o arquivo <code>supabase-schema.sql</code> no SQL Editor.</p>
-    <form data-f="cfg">
-      <label for="sb-url">Supabase URL</label>
-      <input id="sb-url" type="url" name="url" placeholder="https://seu-projeto.supabase.co" value="${esc(url)}" required>
-      <label for="sb-key">Anon Key</label>
-      <input id="sb-key" type="text" name="key" placeholder="eyJhbGciOi..." value="${esc(key)}" required>
-      <div class="modal-actions">
-        ${sb&&hasLocal?`<button type="button" class="btn sec" data-a="migrate">Enviar dados locais</button>`:''}
-        ${sb?`<button type="button" class="btn sec" data-a="disconnect">Desconectar</button>`:''}
-        <button type="button" class="btn sec" data-a="cfgclose">Fechar</button>
-        <button type="submit" class="btn acc">Salvar e conectar</button>
-      </div>
-    </form>
-  </div></div>`;
-}
-
 function render(){
   document.querySelectorAll('nav [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v==tab));
   $('#main').innerHTML=tab=='dash'?dash():tab=='fin'?fin():goals();
-  renderModal();
 }
 const G=()=>S.goals.find(x=>x.id==sel);
 const M=id=>G().micros.find(m=>m.id==id);
@@ -305,13 +279,7 @@ const M=id=>G().micros.find(m=>m.id==id);
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-a]');if(!el)return;
   const a=el.dataset.a,id=el.dataset.id,m=el.dataset.m;
-  if(a=='cfg'){showCfg=true;render();return;}
-  if(a=='cfgclose'){showCfg=false;render();return;}
-  if(a=='migrate'){pushLocalToCloud();return;}
-  if(a=='disconnect'){
-    localStorage.removeItem('rumo-sb-url');localStorage.removeItem('rumo-sb-key');
-    initSb();showCfg=false;toast('Desconectado do Supabase (usando armazenamento local).');render();return;
-  }
+  if(a=='sync'){loadCloud(false,false);return;}
   if(a=='tab'){tab=el.dataset.v}
   else if(a=='gopen'){tab='goals';sel=id}
   else if(a=='gsel'){sel=id}
@@ -326,13 +294,6 @@ document.addEventListener('click',e=>{
 document.addEventListener('submit',e=>{
   e.preventDefault();
   const f=e.target,k=f.dataset.f,d=Object.fromEntries(new FormData(f));
-  if(k=='cfg'){
-    localStorage.setItem('rumo-sb-url',d.url.trim());
-    localStorage.setItem('rumo-sb-key',d.key.trim());
-    showCfg=false;
-    if(initSb())loadCloud();
-    render();return;
-  }
   if(k=='fin'){
     const item={id:uid(),t:d.t,desc:d.desc.trim(),val:parseFloat(d.val)||0,date:d.date,done:false};
     S.fin.push(item);
@@ -355,7 +316,8 @@ document.addEventListener('submit',e=>{
   }
   save();render();
 });
-if(initSb())loadCloud();
+loadCloud(false,true);
+startRealtime();
 render();
 </script>
 </body>
