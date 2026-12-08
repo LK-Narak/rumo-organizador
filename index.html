@@ -7,6 +7,7 @@
 <meta name="claude:search" content="Organizador de metas pessoal com dashboard inicial, aba de finanças para cadastrar receitas e dívidas, e aba de metas com micrometas e tarefas. Mostra progresso de cada meta. Parecido com um app de planner de metas e controle financeiro simples. Dados ficam salvos no navegador.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--bg:#F4FAFA;--card:#fff;--ink:#16323A;--mut:#62818A;--line:#D8ECEC;--side:#fff;--acc:#0ABAB5;--blue:#3B6FE0;--pos:#12997F;--neg:#E0566B;--bar:#E2F3F3;color-scheme:light}
 *{box-sizing:border-box}
@@ -56,6 +57,23 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--pos);flex-shrink:
 .micro{border-left:3px solid var(--acc);padding:2px 0 2px 14px;margin:18px 0}
 .micro h3{margin:0;font-size:17px}
 .empty{color:var(--mut);padding:8px 0}
+.top-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.sync-pill{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:13px;font-weight:500;color:var(--mut);-webkit-tap-highlight-color:transparent}
+.sync-pill:hover{border-color:var(--acc);color:var(--ink)}
+.sync-dot{width:8px;height:8px;border-radius:50%;background:var(--mut);flex-shrink:0}
+.sync-dot.ok{background:var(--pos)}
+.sync-dot.busy{background:var(--blue)}
+.sync-dot.err{background:var(--neg)}
+.modal-bg{position:fixed;inset:0;background:rgba(22,50,58,.45);display:grid;place-items:center;padding:16px;z-index:100}
+.modal{width:100%;max-width:460px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;box-shadow:0 18px 48px rgba(22,50,58,.18)}
+.modal h2{font-size:20px;margin-bottom:6px}
+.modal p{margin:0 0 14px;color:var(--mut);font-size:14px}
+.modal label{display:block;font-size:13px;font-weight:700;margin:10px 0 4px}
+.modal input{width:100%}
+.modal-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;justify-content:flex-end}
+.btn.sec{background:var(--bar);color:var(--ink)}
+.toast{position:fixed;top:16px;right:16px;max-width:calc(100vw - 32px);background:var(--ink);color:#fff;padding:10px 14px;border-radius:8px;font-size:13px;z-index:120;box-shadow:0 8px 24px rgba(22,50,58,.2)}
+.toast.err{background:var(--neg)}
 @media (max-width:760px){
   body{display:block;padding-bottom:calc(74px + env(safe-area-inset-bottom,0px))}
   nav{position:fixed;left:0;right:0;bottom:0;width:100%;z-index:50;flex-direction:row;justify-content:space-around;align-items:center;border-right:0;border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 16px rgba(22,50,58,.06)}
@@ -89,25 +107,132 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--pos);flex-shrink:
   <button data-a="tab" data-v="goals" title="Metas" aria-label="Metas"><span class="ic">◎</span><span class="lb">Metas</span></button>
 </nav>
 <main id="main"></main>
+<div id="modal-root"></div>
+<div id="toast-root"></div>
 <script>
+// Opcional: preencha abaixo para deixar conectado direto no código para todos os dispositivos
+const DEFAULT_SUPABASE_URL='';
+const DEFAULT_SUPABASE_KEY='';
+
 const $=s=>document.querySelector(s);
 const brl=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,9);
 const dt=d=>d?d.split('-').reverse().join('/'):'sem data';
 const sum=a=>a.reduce((s,x)=>s+x.val,0);
-let S={fin:[],goals:[]},tab='dash',sel=null;
+let S={fin:[],goals:[]},tab='dash',sel=null,showCfg=false,syncState='local',syncMsg='Local (sem banco)';
 try{const r=localStorage.getItem('rumo-v1');if(r)S=JSON.parse(r)}catch(e){}
 const save=()=>{try{localStorage.setItem('rumo-v1',JSON.stringify(S))}catch(e){}};
 const tasks=g=>g.micros.flatMap(m=>m.tasks);
 const pct=a=>a.length?Math.round(a.filter(t=>t.done).length/a.length*100):0;
 const bar=p=>`<div class="bar" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p}%"></i></div>`;
 
+let sb=null;
+function getCfg(){
+  return {
+    url:(DEFAULT_SUPABASE_URL||localStorage.getItem('rumo-sb-url')||'').trim(),
+    key:(DEFAULT_SUPABASE_KEY||localStorage.getItem('rumo-sb-key')||'').trim()
+  };
+}
+function initSb(){
+  const {url,key}=getCfg();
+  if(url&&key&&window.supabase){
+    sb=window.supabase.createClient(url,key);
+    syncState='busy';syncMsg='Conectando...';
+    return true;
+  }
+  sb=null;syncState='local';syncMsg='Local (configurar banco)';
+  return false;
+}
+function toast(msg,isErr=false){
+  const root=$('#toast-root');
+  root.innerHTML=`<div class="toast ${isErr?'err':''}">${esc(msg)}</div>`;
+  clearTimeout(window.__tt);
+  window.__tt=setTimeout(()=>{root.innerHTML=''},3800);
+}
+function syncPill(){
+  const cls=syncState=='ok'?'ok':syncState=='busy'?'busy':syncState=='err'?'err':'';
+  return `<button class="sync-pill" data-a="cfg" title="Configurar banco de dados Supabase"><span class="sync-dot ${cls}"></span><span>${esc(syncMsg)}</span></button>`;
+}
+
+async function loadCloud(){
+  if(!sb)return;
+  syncState='busy';syncMsg='Sincronizando...';render();
+  const [fRes,gRes,mRes,tRes]=await Promise.all([
+    sb.from('finances').select('*').order('created_at',{ascending:true}),
+    sb.from('goals').select('*').order('created_at',{ascending:true}),
+    sb.from('micros').select('*').order('created_at',{ascending:true}),
+    sb.from('tasks').select('*').order('created_at',{ascending:true})
+  ]);
+  const err=fRes.error||gRes.error||mRes.error||tRes.error;
+  if(err){
+    syncState='err';syncMsg='Erro no banco';
+    toast('Erro ao carregar do Supabase: '+err.message,true);
+    render();return;
+  }
+  const tByM={};
+  for(const t of tRes.data)(tByM[t.micro_id]??=[]).push({id:t.id,text:t.text,done:!!t.done});
+  const mByG={};
+  for(const m of mRes.data)(mByG[m.goal_id]??=[]).push({id:m.id,title:m.title,tasks:tByM[m.id]||[]});
+  S={
+    fin:fRes.data.map(f=>({id:f.id,t:f.type,desc:f.description,val:Number(f.val)||0,date:f.date||'',done:!!f.done})),
+    goals:gRes.data.map(g=>({id:g.id,title:g.title,due:g.due||'',micros:mByG[g.id]||[]}))
+  };
+  if(sel&&!S.goals.some(x=>x.id==sel))sel=null;
+  save();
+  syncState='ok';syncMsg='Supabase conectado';
+  render();
+}
+
+async function pushLocalToCloud(){
+  if(!sb)return;
+  syncState='busy';syncMsg='Enviando dados...';render();
+  try{
+    if(S.fin.length){
+      const {error}=await sb.from('finances').upsert(S.fin.map(f=>({id:f.id,type:f.t,description:f.desc,val:f.val,date:f.date||null,done:!!f.done})));
+      if(error)throw error;
+    }
+    if(S.goals.length){
+      const {error:ge}=await sb.from('goals').upsert(S.goals.map(g=>({id:g.id,title:g.title,due:g.due||null})));
+      if(ge)throw ge;
+      const micros=S.goals.flatMap(g=>g.micros.map(m=>({id:m.id,goal_id:g.id,title:m.title})));
+      if(micros.length){
+        const {error:me}=await sb.from('micros').upsert(micros);
+        if(me)throw me;
+      }
+      const allTasks=S.goals.flatMap(g=>g.micros.flatMap(m=>m.tasks.map(t=>({id:t.id,micro_id:m.id,text:t.text,done:!!t.done}))));
+      if(allTasks.length){
+        const {error:te}=await sb.from('tasks').upsert(allTasks);
+        if(te)throw te;
+      }
+    }
+    toast('Dados locais enviados para o Supabase!');
+    await loadCloud();
+  }catch(err){
+    syncState='err';syncMsg='Erro ao enviar';
+    toast('Erro ao migrar dados: '+err.message,true);
+    render();
+  }
+}
+
+async function dbRun(op){
+  if(!sb)return;
+  const {error}=await op();
+  if(error){
+    syncState='err';syncMsg='Erro ao salvar';
+    toast('Erro ao salvar no Supabase: '+error.message,true);
+    render();
+  }else if(syncState!='ok'){
+    syncState='ok';syncMsg='Supabase conectado';
+    render();
+  }
+}
+
 function dash(){
   const rec=sum(S.fin.filter(x=>x.t=='r')),open=S.fin.filter(x=>x.t=='d'&&!x.done),od=sum(open);
   const all=S.goals.flatMap(tasks),p=pct(all),nm=S.goals.reduce((s,g)=>s+g.micros.length,0),td=all.filter(t=>t.done).length,gd=S.goals.filter(g=>tasks(g).length&&pct(tasks(g))==100).length;
   const next=open.slice().sort((a,b)=>(a.date||'9').localeCompare(b.date||'9')).slice(0,5);
-  return `<div class="top"><h1>Visão geral</h1><p>Seu progresso e suas finanças num só lugar.</p></div>
+  return `<div class="top"><div class="top-row"><div><h1>Visão geral</h1><p>Seu progresso e suas finanças num só lugar.</p></div>${syncPill()}</div></div>
   <div class="card sum"><div class="donut" style="--p:${p}" role="img" aria-label="${p}% das tarefas concluídas"><b>${p}%</b></div><div class="sg"><div><b>${S.goals.length}</b><small>metas</small></div><div><b>${gd}</b><small>metas concluídas</small></div><div><b>${nm}</b><small>micrometas</small></div><div><b>${td}</b><small>tarefas concluídas</small></div><div><b>${all.length-td}</b><small>tarefas pendentes</small></div></div></div>
   <div class="grid">
     <div class="card stat"><small>Receitas</small><b class="pos">${brl(rec)}</b></div>
@@ -122,7 +247,7 @@ function dash(){
 
 function fin(){
   const col=(t,title)=>{const l=S.fin.filter(x=>x.t==t);return `<div class="card"><h3>${title} <small class="mut">${brl(sum(l))}</small></h3>${l.length?l.map(x=>`<div class="row"><input type="checkbox" data-a="ftog" data-id="${x.id}" ${x.done?'checked':''} aria-label="${t=='r'?'Recebida':'Paga'}"><div class="g"><b class="${x.done?'done':''}">${esc(x.desc)}</b><small>${dt(x.date)}</small></div><b class="${t=='r'?'pos':'neg'}">${brl(x.val)}</b><button class="x" data-a="fdel" data-id="${x.id}" aria-label="Excluir">✕</button></div>`).join(''):`<div class="empty">Nada cadastrado ainda.</div>`}</div>`};
-  return `<div class="top"><h1>Finanças</h1><p>Cadastre receitas e dívidas. Marque a caixa quando receber ou pagar.</p></div>
+  return `<div class="top"><div class="top-row"><div><h1>Finanças</h1><p>Cadastre receitas e dívidas. Marque a caixa quando receber ou pagar.</p></div>${syncPill()}</div></div>
   <div class="card" style="margin-bottom:18px"><form class="inl" data-f="fin" style="margin:0">
     <select name="t"><option value="r">Receita</option><option value="d">Dívida</option></select>
     <input type="text" name="desc" placeholder="Descrição" required>
@@ -143,12 +268,36 @@ function goals(){
   ${m.tasks.map(t=>`<div class="row"><input type="checkbox" data-a="ttog" data-m="${m.id}" data-id="${t.id}" ${t.done?'checked':''}><div class="g ${t.done?'done':''}">${esc(t.text)}</div><button class="x" data-a="tdel" data-m="${m.id}" data-id="${t.id}" aria-label="Excluir tarefa">✕</button></div>`).join('')}
   <form class="inl" data-f="task" data-m="${m.id}"><input type="text" name="text" placeholder="Nova tarefa" required><button class="btn">Adicionar tarefa</button></form></div>`).join('')||'<div class="empty">Quebre a meta em micrometas para acompanhar cada etapa.</div>'}
   <form class="inl" data-f="micro"><input type="text" name="title" placeholder="Nova micrometa" required><button class="btn acc">Adicionar micrometa</button></form></div>`;
-  return `<div class="top"><h1>Metas</h1><p>Cada meta tem micrometas, e cada micrometa tem tarefas.</p></div><div class="split">${list}${det}</div>`;
+  return `<div class="top"><div class="top-row"><div><h1>Metas</h1><p>Cada meta tem micrometas, e cada micrometa tem tarefas.</p></div>${syncPill()}</div></div><div class="split">${list}${det}</div>`;
+}
+
+function renderModal(){
+  const root=$('#modal-root');
+  if(!showCfg){root.innerHTML='';return;}
+  const {url,key}=getCfg();
+  const hasLocal=S.fin.length||S.goals.length;
+  root.innerHTML=`<div class="modal-bg" data-a="cfgclose"><div class="modal" onclick="event.stopPropagation()">
+    <h2>Conectar ao Supabase</h2>
+    <p>Cole a <b>Project URL</b> e a <b>anon public key</b> do seu projeto Supabase (Settings → API). Rode antes o arquivo <code>supabase-schema.sql</code> no SQL Editor.</p>
+    <form data-f="cfg">
+      <label for="sb-url">Supabase URL</label>
+      <input id="sb-url" type="url" name="url" placeholder="https://seu-projeto.supabase.co" value="${esc(url)}" required>
+      <label for="sb-key">Anon Key</label>
+      <input id="sb-key" type="text" name="key" placeholder="eyJhbGciOi..." value="${esc(key)}" required>
+      <div class="modal-actions">
+        ${sb&&hasLocal?`<button type="button" class="btn sec" data-a="migrate">Enviar dados locais</button>`:''}
+        ${sb?`<button type="button" class="btn sec" data-a="disconnect">Desconectar</button>`:''}
+        <button type="button" class="btn sec" data-a="cfgclose">Fechar</button>
+        <button type="submit" class="btn acc">Salvar e conectar</button>
+      </div>
+    </form>
+  </div></div>`;
 }
 
 function render(){
   document.querySelectorAll('nav [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v==tab));
   $('#main').innerHTML=tab=='dash'?dash():tab=='fin'?fin():goals();
+  renderModal();
 }
 const G=()=>S.goals.find(x=>x.id==sel);
 const M=id=>G().micros.find(m=>m.id==id);
@@ -156,26 +305,57 @@ const M=id=>G().micros.find(m=>m.id==id);
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-a]');if(!el)return;
   const a=el.dataset.a,id=el.dataset.id,m=el.dataset.m;
+  if(a=='cfg'){showCfg=true;render();return;}
+  if(a=='cfgclose'){showCfg=false;render();return;}
+  if(a=='migrate'){pushLocalToCloud();return;}
+  if(a=='disconnect'){
+    localStorage.removeItem('rumo-sb-url');localStorage.removeItem('rumo-sb-key');
+    initSb();showCfg=false;toast('Desconectado do Supabase (usando armazenamento local).');render();return;
+  }
   if(a=='tab'){tab=el.dataset.v}
   else if(a=='gopen'){tab='goals';sel=id}
   else if(a=='gsel'){sel=id}
-  else if(a=='ftog'){const x=S.fin.find(i=>i.id==id);x.done=el.checked}
-  else if(a=='fdel'){S.fin=S.fin.filter(i=>i.id!=id)}
-  else if(a=='gdel'){S.goals=S.goals.filter(i=>i.id!=id);sel=null}
-  else if(a=='mdel'){G().micros=G().micros.filter(i=>i.id!=m)}
-  else if(a=='ttog'){const t=M(m).tasks.find(i=>i.id==id);t.done=el.checked}
-  else if(a=='tdel'){const mm=M(m);mm.tasks=mm.tasks.filter(i=>i.id!=id)}
+  else if(a=='ftog'){const x=S.fin.find(i=>i.id==id);x.done=el.checked;dbRun(()=>sb.from('finances').update({done:x.done}).eq('id',id))}
+  else if(a=='fdel'){S.fin=S.fin.filter(i=>i.id!=id);dbRun(()=>sb.from('finances').delete().eq('id',id))}
+  else if(a=='gdel'){S.goals=S.goals.filter(i=>i.id!=id);sel=null;dbRun(()=>sb.from('goals').delete().eq('id',id))}
+  else if(a=='mdel'){G().micros=G().micros.filter(i=>i.id!=m);dbRun(()=>sb.from('micros').delete().eq('id',m))}
+  else if(a=='ttog'){const t=M(m).tasks.find(i=>i.id==id);t.done=el.checked;dbRun(()=>sb.from('tasks').update({done:t.done}).eq('id',id))}
+  else if(a=='tdel'){const mm=M(m);mm.tasks=mm.tasks.filter(i=>i.id!=id);dbRun(()=>sb.from('tasks').delete().eq('id',id))}
   save();render();
 });
 document.addEventListener('submit',e=>{
   e.preventDefault();
   const f=e.target,k=f.dataset.f,d=Object.fromEntries(new FormData(f));
-  if(k=='fin')S.fin.push({id:uid(),t:d.t,desc:d.desc.trim(),val:parseFloat(d.val)||0,date:d.date,done:false});
-  else if(k=='goal'){const g={id:uid(),title:d.title.trim(),due:d.due,micros:[]};S.goals.push(g);sel=g.id}
-  else if(k=='micro')G().micros.push({id:uid(),title:d.title.trim(),tasks:[]});
-  else if(k=='task')M(f.dataset.m).tasks.push({id:uid(),text:d.text.trim(),done:false});
+  if(k=='cfg'){
+    localStorage.setItem('rumo-sb-url',d.url.trim());
+    localStorage.setItem('rumo-sb-key',d.key.trim());
+    showCfg=false;
+    if(initSb())loadCloud();
+    render();return;
+  }
+  if(k=='fin'){
+    const item={id:uid(),t:d.t,desc:d.desc.trim(),val:parseFloat(d.val)||0,date:d.date,done:false};
+    S.fin.push(item);
+    dbRun(()=>sb.from('finances').insert({id:item.id,type:item.t,description:item.desc,val:item.val,date:item.date||null,done:false}));
+  }
+  else if(k=='goal'){
+    const g={id:uid(),title:d.title.trim(),due:d.due,micros:[]};
+    S.goals.push(g);sel=g.id;
+    dbRun(()=>sb.from('goals').insert({id:g.id,title:g.title,due:g.due||null}));
+  }
+  else if(k=='micro'){
+    const m={id:uid(),title:d.title.trim(),tasks:[]};
+    G().micros.push(m);
+    dbRun(()=>sb.from('micros').insert({id:m.id,goal_id:sel,title:m.title}));
+  }
+  else if(k=='task'){
+    const t={id:uid(),text:d.text.trim(),done:false};
+    M(f.dataset.m).tasks.push(t);
+    dbRun(()=>sb.from('tasks').insert({id:t.id,micro_id:f.dataset.m,text:t.text,done:false}));
+  }
   save();render();
 });
+if(initSb())loadCloud();
 render();
 </script>
 </body>
